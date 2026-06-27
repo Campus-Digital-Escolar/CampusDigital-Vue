@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img">
+  <title>campusDigital – Isotipo app icon marino + oro</title>
+  <desc>Isotipo campusDigital cuadrado para app icon, punto centrado en la C</desc>
+
+  <rect width="200" height="200" rx="44" fill="#0C1E3D"/>
+
+  <!-- C centrada en (100, 100) radio 56 -->
+  <path d="M100 44 A56 56 0 1 0 100 156" stroke="white" stroke-width="18" fill="none" stroke-linecap="round"/>
+  <path d="M120 30 A74 74 0 0 1 120 170" stroke="#C9A84C" stroke-width="6.5" fill="none" stroke-linecap="round" opacity="0.92"/>
+  <path d="M138 18 A89 89 0 0 1 138 182" stroke="#C9A84C" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.38"/>
+  <!-- Punto exactamente en el centro de la C -->
+  <circle cx="100" cy="100" r="10" fill="#C9A84C"/>
+</svg>
