@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 140" width="480" height="140" role="img">
+  <title>campusDigital – Logo transparente marino + oro</title>
+  <desc>Logo campusDigital sin fondo, tinta marino y oro, punto centrado en la C</desc>
+
+  <!-- C centrada en (90, 70) radio 48 -->
+  <path d="M90 22 A48 48 0 1 0 90 118" stroke="#0C1E3D" stroke-width="16" fill="none" stroke-linecap="round"/>
+  <path d="M109 10 A64 64 0 0 1 109 130" stroke="#C9A84C" stroke-width="5.5" fill="none" stroke-linecap="round" opacity="0.92"/>
+  <path d="M126 2 A77 77 0 0 1 126 138" stroke="#C9A84C" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.40"/>
+  <!-- Punto centrado en (90, 70) -->
+  <circle cx="90" cy="70" r="8" fill="#C9A84C"/>
+
+  <text x="186" y="85" font-family="system-ui,-apple-system,sans-serif" font-size="60" font-weight="700" fill="#C9A84CFF" letter-spacing="-1">Campus Digital</text>
+</svg>

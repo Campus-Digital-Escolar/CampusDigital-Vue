@@ -2,7 +2,7 @@ import { createFetch } from '@vueuse/core'
 import { useAuthStore } from '@/stores/authStore'
 
 export const useApi = createFetch({
-    baseUrl: 'https://api.sutando-user.me/api',
+    baseUrl: 'http://127.0.0.1:8000/api',
     options: {
         // Interceptor: Se ejecuta justo antes de cada petición
         async beforeFetch({ options }) {

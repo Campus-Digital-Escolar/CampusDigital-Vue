@@ -37,12 +37,13 @@ export function initEcho() {
     window.Echo = new Echo({
         broadcaster: 'reverb',
         key: 'classsmart_key',
-        wsHost: 'api.sutando-user.me',
-        wsPort: 443,
-        wssPort: 443,
-        forceTLS: true,
+        wsHost: '127.0.0.1',
+        wsPort: 8080,
+        wssPort: 8080,
+        forceTLS: false, // Desactivado en local (no es https/wss)
+        encrypted: false,
         enabledTransports: ['ws', 'wss'],
-        authEndpoint: 'https://api.sutando-user.me/api/broadcasting/auth',
+        authEndpoint: 'http://127.0.0.1:8000/api/broadcasting/auth',
         auth: {
             headers: {
                 Authorization: token ? `Bearer ${token}` : '',

@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useFetch, useWindowSize } from '@vueuse/core'
 import { useAuthStore } from '@/stores/authStore'
-import type { Login, SessionData, User } from '@/types/types'
+import type { Login, SessionData } from '@/types/types'
 
 const router = useRouter()
 const uas = useAuthStore()
@@ -19,11 +19,10 @@ const credentials = ref<Login>({
 // Estados reactivos
 const rol = ref<string>('Padre_de_familia')
 const verPass = ref(false)
-const loading = ref(false)
-const success = ref(false)
 const touchedEmail = ref(false)
 const touchedPass = ref(false)
 const errorMessage = ref<string | null>(null)
+const success = ref(false)
 
 const placeholder = computed<string>(() => {
   if (esMovil.value) {
@@ -50,117 +49,53 @@ const formularioValido = computed<boolean>(() => {
   return loginValido.value && credentials.value.password.length >= 8
 })
 
+const loginPayload = computed(() => ({
+  login: credentials.value.login,
+  password: credentials.value.password,
+  role: rol.value,
+}))
+
+const { data, error, statusCode, isFetching: loading, execute: executeLogin } = useFetch('http://127.0.0.1:8000/api/login', {
+  immediate: false,
+})
+    .post(loginPayload)
+    .json()
+
 // Manejo del inicio de sesión
 const iniciarSesion = async (): Promise<void> => {
   touchedEmail.value = true
   touchedPass.value = true
   errorMessage.value = null
 
-  console.log('¿Formulario Válido?', formularioValido.value);
-  console.log('Datos a enviar:', credentials.value);
-
   if (!formularioValido.value) return
 
-  loading.value = true
+  await executeLogin()
 
-  console.log('--- Iniciando Fetch Nativo ---');
-
-  /*const { data, error, statusCode } = await useFetch('http://127.0.0.1:8000/api/login', {
-    method: 'POST',
-    headers: {
-      'Accept': 'application/json',
-      'Content-Type': 'application/json',
-    },
-  })
-      .post({
-        login: credentials.value.login,
-        password: credentials.value.password,
-        role: rol.value
-      })
-      .json()*/
-
-  try {
-    const response = await fetch('http://127.0.0.1:8000/api/login', {
-      method: 'POST',
-      headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        login: credentials.value.login,
-        password: credentials.value.password,
-        role: rol.value // Asegúrate de mandar el rol también
-      })
-    });
-
-    console.log('Respuesta cruda recibida:', response);
-    const data = await response.json();
-    console.log('Data JSON decodificada:', data);
-
-    loading.value = false;
-
-    if (!response.ok || !data.status) {
-      errorMessage.value = data.message || 'Error en las credenciales.';
-      return;
-    }
-
-    // SI LLEGA AQUÍ, EL FETCH NATIVO FUNCIONÓ.
-    // Procedemos con la lógica de Pinia y Redirección que ya tenías:
-    const payloadSesion: SessionData = {
-      token: data.data.access_token,
-      user: data.data.user
-    };
-
-    uas.setCredentials(payloadSesion);
-    success.value = true;
-
-    const rolUsuario = data.data.user.role.name;
-    console.log('Redirigiendo a panel de:', rolUsuario);
-
-    setTimeout(() => {
-      if (rolUsuario === 'Administrador') router.push('/admin/dashboard')
-      else if (rolUsuario === 'Docente') router.push('/teacher/dashboard')
-      else if (rolUsuario === 'Padre_de_familia') router.push('/parent/dashboard')
-      else if (rolUsuario === 'Estudiante') router.push('/student/dashboard')
-      else router.push('/login')
-    }, 1500)
-
-  } catch (err) {
-    loading.value = false;
-    console.error('Error fatal en Fetch Nativo:', err);
-    errorMessage.value = 'No se pudo conectar con el servidor.';
-  }
-}
-
-  /*loading.value = false
-
+  // ── Manejo de error de red / servidor caído ──
   if (error.value) {
+    errorMessage.value = 'No se pudo conectar con el servidor.'
+    return
+  }
+
+  // ── Manejo de errores HTTP por código de estado ──
+  if (statusCode.value && statusCode.value >= 400) {
     if (statusCode.value === 401) {
       errorMessage.value = 'Las credenciales introducidas no son correctas.'
     } else if (statusCode.value === 403) {
-      errorMessage.value = 'Esta cuenta se encuentra inactiva. Contacte al administrador.'
+      errorMessage.value = 'Esta cuenta se encuentra inactiva. Contacta al administrador.'
     } else if (statusCode.value === 422) {
-      errorMessage.value = 'Por favor, verifica que los campos cumplan con el formato correcto.'
+      errorMessage.value = 'Verifica que los campos cumplan con el formato correcto.'
     } else {
-      errorMessage.value = 'Hubo un problema en el servidor. Inténtalo más tarde.'
+      errorMessage.value = data.value?.message || 'Hubo un problema en el servidor. Inténtalo más tarde.'
     }
     return
   }
 
-  if (data.value && data.value.success) {
+  // ── Respuesta exitosa ──
+  if (data.value?.status) {
     const payloadSesion: SessionData = {
       token: data.value.data.access_token,
-      user: {
-        id: data.value.data.user.id,
-        name: data.value.data.user.name,
-        lastname: data.value.data.user.lastname,
-        username: data.value.data.user.username,
-        email: data.value.data.user.email,
-        role: {
-          id: data.value.data.user.role.id,
-          name: data.value.data.user.role.name,
-        }
-      }
+      user: data.value.data.user,
     }
 
     uas.setCredentials(payloadSesion)
@@ -169,21 +104,19 @@ const iniciarSesion = async (): Promise<void> => {
     const rolUsuario = data.value.data.user.role.name
 
     setTimeout(() => {
-      if (rolUsuario === 'Administrador') router.push('/admin/dashboard')
-      else if (rolUsuario === 'Docente') router.push('/teacher/dashboard')
-      else if (rolUsuario === 'Padre_de_familia') router.push('/parent/dashboard')
-      else if (rolUsuario === 'Estudiante') router.push('/student/dashboard')
-      else router.push('/login')
+      router.push('/dashboard')
     }, 1500)
+  } else {
+    errorMessage.value = data.value?.message || 'Error en las credenciales.'
   }
-}*/
+}
 </script>
 
 <template>
   <div class="login-page-wrapper">
     <div v-if="!esMovil" class="panel-left">
       <div class="logo">
-        <img src="@/images/campusDigital-negativo.svg" alt="logo" width="300" height="140"/>
+        <img src="../../images/campusDigital-negativo.svg" alt="logo" width="300" height="140"/>
       </div>
 
       <div class="modulos">
@@ -215,69 +148,72 @@ const iniciarSesion = async (): Promise<void> => {
             <button type="button" class="role-tab" :class="{ active: rol === 'Administrador' }" @click="rol = 'Administrador'">Admin</button>
           </div>
 
-          <div class="field">
-            <label class="field-label">Usuario o Correo institucional</label>
-            <div class="field-input-wrap">
-              <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 7l10 7 10-7"/>
-              </svg>
-              <input
-                  class="field-input"
-                  type="text"
-                  v-model="credentials.login"
-                  :placeholder="placeholder"
-                  autocomplete="username"
-                  @blur="touchedEmail = true"
-                  :disabled="loading"
-              />
-            </div>
-            <p v-if="touchedEmail && !loginValido" class="field-error">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-              Ingresa un usuario o correo institucional válido
-            </p>
-          </div>
-
-          <div class="field">
-            <label class="field-label">Contraseña</label>
-            <div class="field-input-wrap">
-              <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-              </svg>
-              <input
-                  class="field-input"
-                  :type="verPass ? 'text' : 'password'"
-                  v-model="credentials.password"
-                  placeholder="••••••••"
-                  autocomplete="current-password"
-                  @blur="touchedPass = true"
-                  style="padding-right: 40px;"
-                  :disabled="loading"
-              />
-              <button class="field-toggle" @click="verPass = !verPass" type="button" :aria-label="verPass ? 'Ocultar contraseña' : 'Ver contraseña'">
-                <svg v-if="!verPass" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+          <form @submit.prevent="iniciarSesion">
+            <div class="field">
+              <label class="field-label">Usuario o Correo institucional</label>
+              <div class="field-input-wrap">
+                <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 7l10 7 10-7"/>
                 </svg>
-                <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
-                  <line x1="1" y1="1" x2="23" y2="23"/>
-                </svg>
-              </button>
+                <input
+                    class="field-input"
+                    type="text"
+                    v-model="credentials.login"
+                    :placeholder="placeholder"
+                    autocomplete="username"
+                    @blur="touchedEmail = true"
+                    :disabled="loading"
+                />
+              </div>
+              <p v-if="touchedEmail && !loginValido" class="field-error">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                Ingresa un usuario o correo institucional válido
+              </p>
             </div>
-            <p v-if="touchedPass && credentials.password.length > 0 && credentials.password.length < 8" class="field-error">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-              La contraseña debe tener al menos 8 caracteres
-            </p>
-          </div>
 
-          <a class="forgot" @click.prevent>¿Olvidaste tu contraseña?</a>
+            <div class="field">
+              <label class="field-label">Contraseña</label>
+              <div class="field-input-wrap">
+                <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                <input
+                    class="field-input"
+                    :type="verPass ? 'text' : 'password'"
+                    v-model="credentials.password"
+                    placeholder="••••••••"
+                    autocomplete="current-password"
+                    @blur="touchedPass = true"
+                    style="padding-right: 40px;"
+                    :disabled="loading"
+                />
+                <button class="field-toggle" @click="verPass = !verPass" type="button" :aria-label="verPass ? 'Ocultar contraseña' : 'Ver contraseña'">
+                  <svg v-if="!verPass" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                    <line x1="1" y1="1" x2="23" y2="23"/>
+                  </svg>
+                </button>
+              </div>
+              <p v-if="touchedPass && credentials.password.length > 0 && credentials.password.length < 8" class="field-error">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                La contraseña debe tener al menos 8 caracteres
+              </p>
+            </div>
 
-          <button class="btn-primary" @click="iniciarSesion" :disabled="loading">
-            <span v-if="loading" class="spinner"></span>
-            <template v-else>
-              <span class="btn-accent"></span>
-              {{ esMovil ? 'Entrar' : 'Entrar a campusDigital' }}
-            </template>
-          </button>
+            <router-link :to="{ name: 'forgot-password' }" class="forgot">¿Olvidaste tu contraseña?</router-link>
+
+            <button class="btn-primary" type="submit" :disabled="loading">
+              <span v-if="loading" class="spinner"></span>
+              <template v-else>
+                <span class="btn-accent"></span>
+                {{ esMovil ? 'Entrar' : 'Entrar a campusDigital' }}
+              </template>
+            </button>
+
+          </form>
 
           <div class="divider-line">
             <span class="divider-text">o continúa con</span>
@@ -315,7 +251,7 @@ const iniciarSesion = async (): Promise<void> => {
 <style scoped>
 .login-page-wrapper {
   display: flex;
-  width: 100%;
+  width: 100vw;
   min-height: 100vh;
   background: #EEF2F8;
   box-sizing: border-box;
@@ -333,7 +269,8 @@ const iniciarSesion = async (): Promise<void> => {
 }
 
 .panel-left {
-  flex: 1;
+  flex: 6;
+  width: 60%;
   background: var(--marino-100);
   display: flex;
   flex-direction: column;
@@ -363,7 +300,6 @@ const iniciarSesion = async (): Promise<void> => {
   pointer-events: none;
 }
 
-/* ── MODIFICACIÓN DEL LOGO SVG (Medidas nativas sin Tailwind) ── */
 .logo {
   display: flex;
   align-items: center;
@@ -382,8 +318,8 @@ const iniciarSesion = async (): Promise<void> => {
 .modulo-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--oro-400); flex-shrink: 0; }
 
 .panel-right {
-  width: 420px;
-  flex-shrink: 0;
+  flex: 4;
+  width: 40%;
   background: #FAF7F0;
   display: flex;
   align-items: center;
@@ -391,7 +327,7 @@ const iniciarSesion = async (): Promise<void> => {
   padding: 48px 44px;
 }
 
-.login-card { width: 100%; max-width: 340px; }
+.login-card { width: 100%; max-width: 500px; }
 .login-title { font-size: 22px; font-weight: 700; color: var(--marino-100); margin-bottom: 6px; text-align: left;}
 .login-subtitle { font-size: 14px; color: var(--marino-500); margin-bottom: 36px; line-height: 1.5; text-align: left;}
 
@@ -439,8 +375,20 @@ const iniciarSesion = async (): Promise<void> => {
 .success-text { font-size: 15px; font-weight: 500; color: var(--marino-100); text-transform: capitalize; }
 .success-sub { font-size: 13px; color: var(--marino-500); margin-top: 6px; }
 
+@media (min-width: 741px) and (max-width: 1024px) {
+  .panel-left {
+    flex: 1 !important;
+    width: 50% !important;
+  }
+  .panel-right {
+    flex: 1 !important;
+    width: 50% !important;
+    padding: 34px 28px;
+  }
+}
+
 @media (max-width: 740px) {
   .panel-left { display: none; }
-  .panel-right { width: 100%; }
+  .panel-right { width: 100%; flex: 1; }
 }
 </style>

@@ -1,172 +1,200 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
-import DashboardLayout from '@/layouts/DashboardLayout.vue'
-import DashboardView from '@/views/DashboardView.vue'
-import LoginView from "@/views/LoginView.vue";
+import AppLayout from '@/layouts/AppLayout.vue'
+import DashboardView from '@/views/MainView/DashboardView.vue'
+import LoginView from "@/views/MainView/LoginView.vue";
+import HonorRollView from "@/views/MainView/HonorRollView.vue";
+import SportsView from "@/views/MainView/SportsView.vue";
+import PostsView from "@/views/MainView/PostsView.vue";
+import GalleriesView from "@/views/MainView/GalleriesView.vue";
+import UpcomingEventsView from "@/views/MainView/UpcomingEventsView.vue";
+import SchoolCalendarView from "@/views/MainView/SchoolCalendarView.vue";
+import OfficialComunicationView from "@/views/MainView/OfficialComunicationView.vue";
 
-const routes: any = [
-    {
-        path: '/',
-        redirect: '/login'
-    },
-
-    {
-        path: '/login',
-        name: 'Login',
-        component: LoginView,
-        meta: { title: 'Iniciar Sesión' }
-    },
-
-
-    // ==========================================
-    // RUTAS DEL ADMINISTRADOR
-    // ==========================================
-    {
-        path: '/admin/dashboard',
-        component: DashboardLayout,
-        meta: { requiresAuth: true, role: 'Administrator' },
-        children: [
-            {
-                path: '',
-                name: 'AdminDashboard',
-                component: DashboardView,
-                meta: { title: 'Panel Institucional' }
-            },
-
-            // --- Marcadores de posición (vistas hijas) para cuando hagas clic en las tarjetas ---
-            {
-                path: 'honor-roll',
-                name: 'honor-roll',
-                meta: { title: 'Cuadro de Honor' }
-            },
-            {
-                path: 'sports',
-                name: 'sports',
-                meta: { title: 'Deportes' }
-            },
-            {
-                path: 'posts',
-                name: 'posts',
-                meta: { title: 'Publicaciones del Muro' }
-            },
-            {
-                path: 'official-comunications',
-                name: 'official-comunications',
-                meta: { title: 'Comunicados Oficiales' }
-            },
-            {
-                path: 'galleries',
-                name: 'galleries',
-                meta: { title: 'Galería Multimedia' }
-            },
-            {
-                path: 'events',
-                name: 'events',
-                meta: { title: 'Próximos Eventos' }
-            },
-            {
-                path: 'school-calendar',
-                name: 'school-calendar',
-                meta: { title: 'Calendario Escolar' }
-            },
-            {
-                path: 'internal-comunications',
-                name: 'internal-comunications',
-                meta: { title: 'Comunicaciones Internas' }
-            },
-            {
-                path: 'live-matches',
-                name: 'live-matches',
-                meta: { title: 'Partidos en Vivo' }
-            },
-            {
-                path: 'tasks',
-                name: 'tasks',
-                meta: { title: 'Tareas' }
-            }
-        ]
-    },
-
-    // ==========================================
-    // RUTAS DEL DOCENTE
-    // ==========================================
-    {
-        path: '/teacher/dashboard',
-        component: DashboardLayout,
-        meta: { requiresAuth: true, role: 'Docente' },
-        children: [
-            {
-                path: '',
-                name: 'TeacherDashboard',
-                component: DashboardView,
-                meta: { title: 'Panel del Docente' }
-            },
-            {
-                path: 'qualifications',
-                name: 'teacher-qualifications',
-                meta: { title: 'Captura de Calificaciones' }
-            },
-            {
-                path: 'internal-comunications',
-                name: 'teacher-comunications',
-                meta: { title: 'Mensajes Internos' }
-            }
-        ]
-    },
-
-    // ==========================================
-    // RUTAS DEL PADRE DE FAMILIA
-    // ==========================================
-    {
-        path: '/parent/dashboard',
-        component: DashboardLayout,
-        meta: { requiresAuth: true, role: 'Padre_de_familia' },
-        children: [
-            {
-                path: '',
-                name: 'ParentDashboard',
-                component: DashboardView,
-                meta: { title: 'Panel de Control Familiar' }
-            },
-            {
-                path: 'report-cards',
-                name: 'parent-reports',
-                meta: { title: 'Boletas de Calificaciones' }
-            },
-        ]
-    },
-
-    // ==========================================
-    // RUTAS DEL ESTUDIANTE
-    // ==========================================
-    {
-        path: '/student/dashboard',
-        component: DashboardLayout,
-        meta: { requiresAuth: true, role: 'Estudiante' },
-        children: [
-            {
-                path: '',
-                name: 'StudentDashboard',
-                component: DashboardView,
-                meta: { title: 'Mi Espacio Escolar' }
-            },
-        ]
-    },
-
-    // Captura de errores 404 (Ruta no encontrada)
-    {
-        path: '/:pathMatch(.*)*',
-        name: 'NotFound',
-        redirect: '/login' // O una vista de error personalizada
-    }
-]
+// Componentes del Submenú (Gestión)
+import StudentsManagementView from "@/views/Submenu/StudentsManagementView.vue";
+import TeachersManagementView from "@/views/Submenu/TeachersManagementView.vue";
+import ParentUsersManagementView from "@/views/Submenu/ParentUsersManagementView.vue";
+import SportsManagementView from "@/views/Submenu/SportsManagementView.vue";
+import UpcomingEventsManagementView from "@/views/Submenu/UpcomingEventsManagementView.vue";
+import PostManagementView from "@/views/Submenu/PostManagementView.vue";
+import GradesManagementView from "@/views/Submenu/GradesManagementView.vue";
+import SchoolCalendarManagementView from "@/views/Submenu/SchoolCalendarManagementView.vue";
+import UsersManagementView from "@/views/Submenu/UsersManagementView.vue";
+import ForgotPasswordView from "@/views/MainView/ForgotPasswordView.vue";
+import InternalComunicationView from "@/views/Submenu/InternalComunicationView.vue";
+import OfficialComunicationManagementView from "@/views/Submenu/OfficialComunicationManagementView.vue";
 
 const router = createRouter({
     history: createWebHistory(),
-    routes,
-    scrollBehavior() {
-        return { top: 0 }
-    }
+    routes: [
+        {
+            path: '/',
+            redirect: { name: 'Login' }
+        },
+        {
+            path: '/login',
+            name: 'Login',
+            component: LoginView,
+            meta: { title: 'Iniciar Sesión', public: true }
+        },
+        {
+            path: '/forgot-password',
+            name: 'forgot-password',
+            component: ForgotPasswordView,
+            meta: { title: 'Olvidaste tu contraseña', public: true }
+        },
+        {
+            path: '/dashboard',
+            component: AppLayout,
+            meta: { requiresAuth: true },
+            children: [
+                {
+                    path: '',
+                    name: 'Dashboard',
+                    component: DashboardView,
+                    meta: { title: 'Panel Institucional' }
+                },
+                {
+                    path: 'honor-roll',
+                    name: 'honor-roll',
+                    component: HonorRollView,
+                    meta: { title: 'Cuadro de Honor' }
+                },
+                {
+                    path: 'sports',
+                    name: 'sports',
+                    component: SportsView,
+                    meta: { title: 'Deportes' }
+                },
+                {
+                    path: 'posts',
+                    name: 'posts',
+                    component: PostsView,
+                    meta: { title: 'Valores' }
+                },
+                {
+                    path: 'official-comunications',
+                    name: 'official-comunications',
+                    component: OfficialComunicationView,
+                    meta: {title: 'Comunicados Oficiales'}
+                },
+                {
+                    path: 'galleries',
+                    name: 'galleries',
+                    component: GalleriesView,
+                    meta: {title: 'Galería Multimedia'}
+                },
+                {
+                    path: 'upcoming-events',
+                    name: 'upcoming-events',
+                    component: UpcomingEventsView,
+                    meta: {title: 'Próximos Eventos'}
+                },
+                {
+                    path: 'school-calendar',
+                    name: 'school-calendar',
+                    component: SchoolCalendarView,
+                    meta: {title: 'Calendario Escolar'}
+                },
+
+                // ==========================================
+                // SUBMENU: RUTAS DE GESTIÓN (ADMIN Y DOCENTE)
+                // ==========================================
+
+                {
+                    path: 'internal-comunications',
+                    name: 'internal-comunications',
+                    component: InternalComunicationView,
+                    meta: { title: 'Comunicados Internos', roles: ['Administrador', 'Docente'] }
+                },
+                {
+                    path: 'students-management',
+                    name: 'students-management',
+                    component: StudentsManagementView,
+                    meta: { title: 'Gestión de Alumnado', roles: ['Administrador', 'Docente'] }
+                },
+                {
+                    path: 'teachers-management',
+                    name: 'teachers-management',
+                    component: TeachersManagementView,
+                    meta: { title: 'Gestión de Docentes', roles: ['Administrador', 'Docente'] }
+                },
+                {
+                    path: 'parent-users-management',
+                    name: 'parent-users-management',
+                    component: ParentUsersManagementView,
+                    meta: { title: 'Gestión de Usuarios Padres de Familia', roles: ['Administrador', 'Docente'] }
+                },
+                {
+                    path: 'sports-management',
+                    name: 'sports-management',
+                    component: SportsManagementView,
+                    meta: { title: 'Gestión de Deportes', roles: ['Administrador', 'Docente'] }
+                },
+                {
+                    path: 'upcoming-events-management',
+                    name: 'upcoming-events-management',
+                    component: UpcomingEventsManagementView,
+                    meta: { title: 'Gestión de Próximos Eventos', roles: ['Administrador', 'Docente'] }
+                },
+                {
+                    path: 'post-management',
+                    name: 'post-management',
+                    component: PostManagementView,
+                    meta: { title: 'Gestión de Publicaciones', roles: ['Administrador', 'Docente'] }
+                },
+                {
+                    path: 'official-comunication-management',
+                    name: 'official-comunication-management',
+                    component: OfficialComunicationManagementView,
+                    meta: { title: 'Gestión de Comunicados Oficiales', roles: ['Administrador', 'Docente'] }
+                },
+                {
+                    path: 'grades-management',
+                    name: 'grades-management',
+                    component: GradesManagementView,
+                    meta: { title: 'Gestión de Calificaciones', roles: ['Administrador', 'Docente'] }
+                },
+                {
+                    path: 'school-calendar-management',
+                    name: 'school-calendar-management',
+                    component: SchoolCalendarManagementView,
+                    meta: { title: 'Gestión de Calendario Escolar', roles: ['Administrador', 'Docente'] }
+                },
+                {
+                    path: 'users-management',
+                    name: 'users-management',
+                    component: UsersManagementView,
+                    meta: { title: 'Gestión de Usuarios del Colegio', roles: ['Administrador', 'Docente'] }
+                },
+
+                // ==========================================
+                // SUBMENU: EXCLUSIVOS DE ADMINISTRADOR
+                // ==========================================
+
+                {
+                    path: 'teachers-management',
+                    name: 'teachers-management',
+                    component: TeachersManagementView,
+                    meta: { title: 'Gestión de Docentes', roles: ['Administrador'] }
+                },
+                {
+                    path: 'users-management',
+                    name: 'users-management',
+                    component: UsersManagementView,
+                    meta: { title: 'Gestión de Usuarios del Colegio', roles: ['Administrador']}
+                },
+            ]
+        },
+
+        // Captura de errores 404 (Ruta no encontrada)
+        {
+            path: '/:pathMatch(.*)*',
+            name: 'NotFound',
+            redirect: '/login'
+        }
+    ]
 })
 
 // ==========================================
@@ -183,45 +211,28 @@ router.beforeEach((to, from, next) => {
         document.title = 'CampusDigital'
     }
 
-    // 2. Redirigir si el usuario ya está autenticado e intenta ir al Login
-    if (to.name === 'Login' && isAuthenticated && userRole) {
-        const routeMap: Record<string, string> = {
-            'Administrador': '/admin/dashboard',
-            'Docente': '/teacher/dashboard',
-            'Padre_de_familia': '/parent/dashboard',
-            'Estudiante': '/student/dashboard'
-        }
-        const targetRoute = routeMap[userRole];
-        if (targetRoute && to.path !== targetRoute) {
-            return next(targetRoute)
-        }
+    if (to.name === 'Login' && isAuthenticated) {
+        return next({ name: 'Dashboard' })
     }
 
-    if (to.matched.some(record => record.meta.requiresAuth)) {
-        if (!isAuthenticated) {
-            return next({ name: 'Login' })
-        }
+    if (to.meta.public) return next()
 
-        const requiredRole = to.matched.find(record => record.meta.role)?.meta.role
-        if (requiredRole && requiredRole !== userRole) {
-            // El rol no coincide (ej. un Docente intentando entrar a /admin/dashboard)
-            const routeMap: Record<string, string> = {
-                'Administrador': '/admin/dashboard',
-                'Docente': '/teacher/dashboard',
-                'Padre_de_familia': '/parent/dashboard',
-                'Estudiante': '/student/dashboard'
-            }
-            const correctRoute = routeMap[userRole || ''] || '/login'
+    if (!authStore.isAuthenticated) {
+        return next({ name: 'Login' })
+    }
 
-            if (to.path === correctRoute) {
-                return next()
-            } else {
-                return next(correctRoute)
-            }
+// 4. Control de Roles específico por ruta hija
+    const allowedRoles = to.meta.roles as string[] | undefined
+
+    if (allowedRoles && userRole) {
+        // Si el rol del usuario no está incluido en la lista de roles permitidos para la ruta
+        if (!allowedRoles.includes(userRole)) {
+            return next({ name: 'Dashboard' })
         }
     }
 
     next()
 })
+
 
 export default router

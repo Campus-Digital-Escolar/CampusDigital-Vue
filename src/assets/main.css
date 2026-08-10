@@ -1,14 +1,169 @@
 :root {
-  --bg-global: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+  /* ==========================================
+     FONDOS GLOBALES
+     ========================================== */
+  --bg-global: linear-gradient(135deg, #EEF2F8 0%, #C8D8EC 100%);
   --bg-card-glass: rgba(255, 255, 255, 0.65);
   --border-glass: rgba(255, 255, 255, 0.4);
 
-  --text-main: #102a43;       /* Azul Marino Oscuro */
-  --text-muted: #486581;      /* Azul Grisáceo */
+  /* ==========================================
+     TEXTO
+     ========================================== */
+  --text-main: #0C1E3D;       /* Azul Marino Profundo */
+  --text-muted: #4A6FA5;      /* Azul Marino Claro / Grisáceo */
 
-  --primary: #1992d4;         /* Azul Corporativo */
-  --primary-hover: #1474a5;
-  --accent: #48bb78;          /* Verde Menta (Para éxitos/aprobados) */
+  /* ==========================================
+     COLOR DE MARCA
+     ========================================== */
+  --primary: #0C1E3D;         /* Azul Marino Principal */
+  --primary-hover: #1A3560;   /* Azul Marino Medio (hover) */
+  --primary-soft: #EEF2F8;    /* Fondo azul muy claro */
+
+  --accent: #C9A84C;          /* Oro discreto (acentos, CTAs secundarios, éxito/aprobado) */
+  --accent-hover: #B07800;    /* Oro oscurecido (hover sobre acento) */
+  --accent-soft: #EDE3C4;     /* Oro pálido (fondos, badges) */
+
+  /* ==========================================
+     ESCALA MARINO (para bordes, estados, superficies)
+     ========================================== */
+  --navy-050: #050F1F;
+  --navy-100: #0C1E3D;
+  --navy-200: #1A3560;
+  --navy-300: #244D8A;
+  --navy-400: #3460A8;
+  --navy-500: #4A6FA5;
+  --navy-600: #7A9CC5;
+  --navy-700: #A8BDD8;
+  --navy-800: #C8D8EC;
+  --navy-900: #EEF2F8;
+  --navy-950: #F7F9FC;
+
+  /* ==========================================
+     ESCALA ORO (para acentos, estados, superficies cálidas)
+     ========================================== */
+  --gold-050: #3D2800;
+  --gold-100: #6B4400;
+  --gold-200: #8F5C00;
+  --gold-300: #B07800;
+  --gold-400: #C9A84C;
+  --gold-500: #D4B87A;
+  --gold-600: #DFC99A;
+  --gold-700: #E8D9B8;
+  --gold-800: #EDE3C4;
+  --gold-900: #F5EFD8;
+  --gold-950: #FAF7F0;
+
+  /* ==========================================
+     ESTADOS SEMÁNTICOS
+     ========================================== */
+  --success: #2F8F5B;
+  --success-soft: #E3F2EA;
+  --warning: #B07800;
+  --warning-soft: #FAF1DC;
+  --error: #B34A3A;
+  --error-soft: rgba(179, 74, 58, 0.08);
+  --info: #4A6FA5;
+  --info-soft: #EEF2F8;
+
+  /* ==========================================
+     BORDES Y SOMBRAS
+     ========================================== */
+  --border-default: #C8D8EC;
+  --border-strong: #A8BDD8;
+  --shadow-sm: 0 1px 3px rgba(12, 30, 61, 0.08);
+  --shadow-md: 0 4px 12px rgba(12, 30, 61, 0.10);
+  --shadow-lg: 0 12px 32px rgba(12, 30, 61, 0.14);
+
+  /* ==========================================
+     RADIOS Y ESPACIADO BASE
+     ========================================== */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  /* ==========================================
+     TRANSICIÓN DE TEMA
+     ========================================== */
+  --theme-transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+/* ==========================================
+   MODO OSCURO
+   Se activa agregando data-theme="dark" en <html> o <body>.
+   ========================================== */
+[data-theme="dark"] {
+  --bg-global: linear-gradient(135deg, #0A0A0B 0%, #161618 100%);
+  --bg-card-glass: rgba(28, 28, 30, 0.65);
+  --border-glass: rgba(255, 255, 255, 0.08);
+
+  --text-main: #F4F4F5;
+  --text-muted: #9A9A9F;
+
+  --primary: #C9A84C;
+  --primary-hover: #D4B87A;
+  --primary-soft: rgba(201, 168, 76, 0.12);
+
+  --accent: #5B82B8;
+  --accent-hover: #7A9CC5;
+  --accent-soft: rgba(91, 130, 184, 0.14);
+
+  /* Escala marino */
+  --navy-900: #050F1F;
+  --navy-800: #0C1E3D;
+  --navy-700: #1A3560;
+  --navy-600: #244D8A;
+  --navy-500: #3460A8;
+  --navy-400: #4A6FA5;
+  --navy-300: #7A9CC5;
+  --navy-200: #A8BDD8;
+  --navy-100: #C8D8EC;
+  --navy-050: #EEF2F8;
+  --navy-950: #02060D;
+
+  /* Escala oro */
+  --gold-050: #FAF7F0;
+  --gold-100: #F5EFD8;
+  --gold-200: #EDE3C4;
+  --gold-300: #E8D9B8;
+  --gold-400: #C9A84C;
+  --gold-500: #B07800;
+  --gold-600: #8F5C00;
+  --gold-700: #6B4400;
+  --gold-800: #3D2800;
+  --gold-900: #2A1B00;
+  --gold-950: #1A1100;
+
+  /* Escala neutra */
+  --neutral-000: #0A0A0B;   /* Fondo más profundo */
+  --neutral-050: #111113;
+  --neutral-100: #161618;   /* Fondo base */
+  --neutral-150: #1C1C1F;   /* Superficie / cards */
+  --neutral-200: #242427;   /* Superficie elevada */
+  --neutral-300: #323236;
+  --neutral-400: #4A4A4F;
+  --neutral-500: #6B6B70;
+  --neutral-600: #9A9A9F;
+  --neutral-700: #C2C2C6;
+  --neutral-800: #E0E0E2;
+  --neutral-900: #F4F4F5;   /* Texto principal */
+  --neutral-950: #FFFFFF;
+
+  /* Estados semánticos ajustados para fondo neutro */
+  --success: #5FCB8E;
+  --success-soft: rgba(95, 203, 142, 0.12);
+  --warning: #D4B87A;
+  --warning-soft: rgba(212, 184, 122, 0.12);
+  --error: #E0826E;
+  --error-soft: rgba(224, 130, 110, 0.12);
+  --info: #5B82B8;
+  --info-soft: rgba(91, 130, 184, 0.12);
+
+  --border-default: #2A2A2D;
+  --border-strong: #3A3A3E;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.55);
 }
 
 /* ==========================================
@@ -29,9 +184,12 @@ body {
   min-height: 100vh;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
   font-size: 15px;
+  color: var(--text-main);
+  background: var(--bg-global);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: var(--theme-transition);
 }
 
 /* ==========================================
@@ -44,7 +202,228 @@ body {
   padding: 0;
 }
 
+/* ==========================================
+   TIPOGRAFÍA BASE
+   ========================================== */
+h1, h2, h3, h4, h5, h6 {
+  color: var(--text-main);
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  line-height: 1.25;
+}
+
+p {
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
 a {
+  color: var(--primary);
   text-decoration: none;
   transition: all 0.2s ease;
+}
+
+a:hover {
+  color: var(--accent);
+}
+
+/* ==========================================
+   ELEMENTOS GLASS (TARJETAS TRANSLÚCIDAS)
+   ========================================== */
+.glass-card {
+  background: var(--bg-card-glass);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-md);
+}
+
+/* ==========================================
+   BOTONES BASE
+   ========================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  padding: 12px 22px;
+  transition: background 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #ffffff;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.btn-accent {
+  background: var(--accent);
+  color: var(--navy-050);
+}
+.btn-accent:hover:not(:disabled) {
+  background: var(--accent-hover);
+  color: #ffffff;
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--primary);
+  border: 1.5px solid var(--primary);
+}
+.btn-outline:hover:not(:disabled) {
+  background: var(--primary-soft);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--neutral-100, var(--navy-900));
+  color: var(--text-main);
+}
+
+/* ==========================================
+   INPUTS BASE
+   ========================================== */
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text-main);
+  background: #ffffff;
+  border: 1.5px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--navy-700);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--navy-200);
+  box-shadow: 0 0 0 3px rgba(26, 53, 96, 0.1);
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  background: var(--neutral-100, var(--navy-900));
+  color: var(--neutral-600, var(--navy-600));
+  cursor: not-allowed;
+}
+
+/* ==========================================
+   BADGES / ETIQUETAS
+   ========================================== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: var(--radius-full);
+  padding: 4px 12px;
+}
+
+.badge-primary {
+  background: var(--primary-soft);
+  color: var(--navy-200);
+}
+
+.badge-accent {
+  background: var(--accent-soft);
+  color: var(--gold-100);
+}
+
+.badge-success {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.badge-warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.badge-error {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+/* ==========================================
+   SCROLLBAR PERSONALIZADO
+   ========================================== */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--neutral-100, var(--navy-900));
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--neutral-400, var(--navy-700));
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--neutral-500, var(--navy-600));
+}
+
+/* ==========================================
+   UTILIDADES
+   ========================================== */
+.text-muted { color: var(--text-muted); }
+.text-accent { color: var(--accent); }
+.text-primary { color: var(--primary); }
+
+.bg-primary { background: var(--primary); }
+.bg-accent { background: var(--accent); }
+.bg-soft { background: var(--primary-soft); }
+
+.divider {
+  border: none;
+  border-top: 1px solid var(--border-default);
+}
+
+/* Foco visible accesible (teclado) */
+:focus-visible {
+  outline: 2px solid var(--navy-300);
+  outline-offset: 2px;
+}
+
+/* Respeto a reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

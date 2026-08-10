@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@vueuse/core": "^14.3.0",
+    "firebase": "^12.16.0",
     "laravel-echo": "^2.3.7",
     "lucide-vue-next": "^1.0.0",
     "pinia": "^3.0.4",
