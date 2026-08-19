@@ -5,10 +5,11 @@ import {
   Plus, Search, Loader2, X, Calendar, Edit2, Trash2,
   Sun, Briefcase, Plane, GraduationCap, PartyPopper, Image as ImageIcon, Upload
 } from 'lucide-vue-next'
-import {CalendarEvent} from "@/types/types";
+import {CalendarEvent, School} from "@/types/types";
 
 // Estados reactivos
 const events = ref<CalendarEvent[]>([])
+const schoolsCatalog = ref<School[]>([])
 const loading = ref<boolean>(false)
 const submitting = ref<boolean>(false)
 const search = ref<string>('')
@@ -25,7 +26,7 @@ const iconPreviewUrl = ref<string | null>(null)
 
 const form = ref({
   id: null as number | null,
-  school_id: 1,
+  school_id: '' as number | string,
   title: '',
   description: '',
   start_date: '',
@@ -37,6 +38,7 @@ const form = ref({
 onMounted(() => {
   fetchCurrentUser()
   fetchEvents()
+  fetchSchools()
 })
 
 async function fetchEvents() {
@@ -51,11 +53,23 @@ async function fetchEvents() {
   }
 }
 
+async function fetchSchools(): Promise<void> {
+  try {
+    const { data } = await useApi('schools').get().json<{ status: boolean; data?: School[] }>()
+    if (data.value?.data) {
+      schoolsCatalog.value = data.value.data
+    }
+  } catch (error) {
+    console.error('Error al cargar planteles/escuelas:', error)
+  }
+}
+
 async function fetchCurrentUser() {
   try {
     const { data } = await useApi('me').get().json<{ data: any }>() // O la ruta que use tu backend (ej. 'auth/me')
     if (data.value) {
       currentUser.value = data.value.data || data.value
+      isGlobalAdmin.value = !currentUser.value.school_id
     }
   } catch (e) {
     console.error('No se pudo obtener el usuario actual', e)
@@ -87,7 +101,7 @@ function handleIconChange(e: Event) {
 function resetForm() {
   form.value = {
     id: null,
-    school_id: 1,
+    school_id: currentUser.value?.school_id || '',
     title: '',
     description: '',
     start_date: '',
@@ -115,7 +129,7 @@ function openEditModal(evt: CalendarEvent) {
   resetForm()
   form.value = {
     id: evt.id,
-    school_id: 1,
+    school_id: evt.school_id || currentUser.value?.school_id || '',
     title: evt.title,
     description: evt.description || '',
     start_date: evt.start,
@@ -139,12 +153,19 @@ function closeModal() {
 async function handleSubmit() {
   if (!form.value.title || !form.value.start_date || !form.value.end_date) return
 
+  if (isGlobalAdmin.value && !form.value.school_id) {
+    feedbackMessage.value = { type: 'error', text: 'Selecciona un plantel para el evento.' }
+    return
+  }
+
   submitting.value = true
   feedbackMessage.value = null
 
   // Construir FormData para soportar la imagen subida
   const formData = new FormData()
-  formData.append('school_id', String(form.value.school_id))
+  if (form.value.school_id) {
+    formData.append('school_id', String(form.value.school_id))
+  }
   formData.append('title', form.value.title)
   formData.append('description', form.value.description || '')
   formData.append('start_date', form.value.start_date)
@@ -421,6 +442,17 @@ const canDelete = computed(() => {
           </div>
 
           <form id="calendarForm" @submit.prevent="handleSubmit" class="form-grid">
+            <!-- Select de Plantel Visible Solo para Usuarios sin school_id (Admin Global) -->
+            <div v-if="isGlobalAdmin" class="field field--full">
+              <label class="field-label">Plantel / Escuela <span class="req">*</span></label>
+              <select v-model="form.school_id" class="field-input" required>
+                <option value="" disabled>Selecciona un plantel...</option>
+                <option v-for="school in schoolsCatalog" :key="school.id" :value="school.id">
+                  {{ school.name }}
+                </option>
+              </select>
+            </div>
+
             <div class="field field--full">
               <label class="field-label">Título del evento / fecha <span class="req">*</span></label>
               <input
