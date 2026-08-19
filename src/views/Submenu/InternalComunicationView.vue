@@ -542,17 +542,17 @@ onMounted(() => {
               <span>{{ alertMessage.text }}</span>
             </div>
 
-            <div v-if="!currentUser?.school_id && !currentUser?.school?.id" class="field">
-              <label class="field-label">Escuela Destino <span class="req">*</span></label>
-              <select v-model="form.school_id" class="field-input" required>
-                <option value="" disabled>Selecciona una escuela...</option>
-                <option v-for="school in schoolsList" :key="school.id" :value="school.id">
-                  {{ school.name }}
-                </option>
-              </select>
-            </div>
-
             <div class="form-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+              <div v-if="!currentUser?.school_id && !currentUser?.school?.id" class="field field--full">
+                <label class="field-label">Escuela Destino <span class="req">*</span></label>
+                <select v-model="form.school_id" class="field-input" required>
+                  <option value="" disabled>Selecciona una escuela...</option>
+                  <option v-for="school in schoolsList" :key="school.id" :value="school.id">
+                    {{ school.name }}
+                  </option>
+                </select>
+              </div>
+
               <div class="field">
                 <label class="field-label">Tipo de comunicado <span class="req">*</span></label>
                 <select
@@ -716,7 +716,7 @@ onMounted(() => {
         </div>
 
         <div class="modal-footer">
-          <button type="button" class="btn-filter" @click="closeNotesModal">Cancelar</button>
+          <button type="button" class="btn btn-outline" @click="closeNotesModal">Cancelar</button>
           <button type="button" class="btn-filter btn-filter--active" :disabled="notesSubmitting" @click="handleSaveNotes">
             <Loader v-if="notesSubmitting" :size="14" class="spin" />
             <span v-else>Guardar Notas</span>

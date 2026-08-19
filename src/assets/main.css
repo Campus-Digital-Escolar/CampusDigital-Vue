@@ -136,7 +136,7 @@
 
   /* Escala neutra */
   --neutral-000: #0A0A0B;   /* Fondo más profundo */
-  --neutral-050: #111113;
+  --neutral-50: #111113;
   --neutral-100: #161618;   /* Fondo base */
   --neutral-150: #1C1C1F;   /* Superficie / cards */
   --neutral-200: #242427;   /* Superficie elevada */
@@ -243,13 +243,14 @@ a:hover {
    BOTONES BASE
    ========================================== */
 .btn {
+  height: 42px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   border: none;
   border-radius: var(--radius-md);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.2px;
   cursor: pointer;

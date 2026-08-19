@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { useApi } from '@/composables/useApi'
-import type { OfficialCommunication, SignerUser } from '@/types/types'
+import type { OfficialCommunication, SignerUser, School } from '@/types/types'
 import OfficialCommunicationPreviewModal from '@/components/OfficialCommunicationPreviewModal.vue'
 import {
   Search, Loader, Plus, X, AlertCircle, CheckCircle2,
@@ -21,6 +21,7 @@ const activeCategoryFilter = ref<string>('all')
 // ── Catalogos y Listas Auxiliares ──────────────────────────────────────────
 const signersList = ref<SignerUser[]>([])
 const loadingSigners = ref<boolean>(false)
+const schoolsCatalog = ref<School[]>([])
 
 const tagSuggestions = ref<string[]>([])
 const showTagDropdown = ref<boolean>(false)
@@ -44,7 +45,7 @@ const submitting = ref<boolean>(false)
 const alertMessage = ref<{ type: 'success' | 'error'; text: string } | null>(null)
 
 const form = ref({
-  school_id: 1,
+  school_id: '' as number | string,
   created_by: 1,
   title: '',
   category: 'Información General' as OfficialCommunication['category'],
@@ -81,6 +82,28 @@ async function fetchSigners(): Promise<void> {
     console.error('Error al cargar lista de firmantes:', error)
   } finally {
     loadingSigners.value = false
+  }
+}
+
+async function fetchSchools(): Promise<void> {
+  try {
+    const { data } = await useApi('schools').get().json<{ status: boolean; data?: School[] }>()
+    if (data.value?.data) {
+      schoolsCatalog.value = data.value.data
+    }
+  } catch (error) {
+    console.error('Error al cargar planteles/escuelas:', error)
+  }
+}
+
+async function fetchCurrentUser(): Promise<void> {
+  try {
+    const {data} = await useApi('me').get().json()
+    if (data.value?.data) {
+      currentUser.value = data.value.data
+    }
+  } catch (error) {
+    console.error('Error al obtener el usuario autenticado:', error)
   }
 }
 
@@ -226,8 +249,8 @@ function openCreateModal(): void {
   showTagDropdown.value = false
 
   form.value = {
-    school_id: 1,
-    created_by: 1,
+    school_id: currentUser.value?.school_id || '',
+    created_by: currentUser.value?.id || 1,
     title: '',
     category: 'Información General',
     adjective_emotion: '',
@@ -254,8 +277,8 @@ function openEditModal(item: OfficialCommunication): void {
   }
 
   form.value = {
-    school_id: 1,
-    created_by: 1,
+    school_id: item.school_id || currentUser.value?.school_id || '',
+    created_by: item.created_by || currentUser.value?.id || 1,
     title: item.title,
     category: item.category,
     adjective_emotion: item.adjective_emotion || '',
@@ -282,6 +305,11 @@ async function handleSubmit(): Promise<void> {
     return
   }
 
+  if (isGlobalAdmin.value && !form.value.school_id) {
+    alertMessage.value = { type: 'error', text: 'Selecciona un plantel para el comunicado.' }
+    return
+  }
+
   if (form.value.requires_signature && !form.value.signed_by) {
     alertMessage.value = { type: 'error', text: 'Selecciona al usuario que firmará el comunicado.' }
     return
@@ -292,7 +320,9 @@ async function handleSubmit(): Promise<void> {
 
   // Construcción de FormData para soportar la subida de archivos
   const formData = new FormData()
-  formData.append('school_id', String(form.value.school_id))
+  if (form.value.school_id) {
+    formData.append('school_id', String(form.value.school_id))
+  }
   formData.append('created_by', String(form.value.created_by))
   formData.append('title', form.value.title)
   formData.append('category', form.value.category)
@@ -403,6 +433,8 @@ function getStatusBadge(status: OfficialCommunication['status'] | string) {
 onMounted(() => {
   fetchCommunications()
   fetchAdjectiveCatalog()
+  fetchCurrentUser()
+  fetchSchools()
 })
 
 // ── Control de Permisos (Módulo Official Communications) ──────────────────
@@ -604,12 +636,23 @@ const canDelete = computed(() => {
         <form @submit.prevent="handleSubmit">
           <div class="modal-body">
             <div v-if="alertMessage" :class="['form-alert', `form-alert--${alertMessage.type}`]">
-              <CheckCircle2 v-if="alertMessage.type === 'success'" :size="16" />
-              <AlertCircle v-else :size="16" />
+              <CheckCircle2 :size="16" v-if="alertMessage.type === 'success'"/>
+              <AlertCircle :size="16" v-else/>
               <span>{{ alertMessage.text }}</span>
             </div>
 
             <div class="form-grid">
+              <!-- Select de Plantel Visible Solo para Usuarios sin school_id (Admin Global) -->
+              <div v-if="isGlobalAdmin" class="field field--full">
+                <label class="field-label">Plantel / Escuela <span class="req">*</span></label>
+                <select v-model="form.school_id" class="field-input" required>
+                  <option value="" disabled>Selecciona un plantel...</option>
+                  <option v-for="school in schoolsCatalog" :key="school.id" :value="school.id">
+                    {{ school.name }}
+                  </option>
+                </select>
+              </div>
+
               <!-- Título -->
               <div class="field field--full">
                 <label class="field-label">Título del Comunicado <span class="req">*</span></label>
@@ -655,7 +698,7 @@ const canDelete = computed(() => {
                         @mousedown="selectAdjectiveTag(tag)"
                     >
                       <span>{{ tag.name }}</span>
-                      <CheckCircle2 v-if="selectedAdjectiveId === tag.id" :size="14" class="check-icon" />
+                      <CheckCircle2 :size="14" class="check-icon" v-if="selectedAdjectiveId === tag.id"/>
                     </div>
 
                     <div
@@ -698,8 +741,8 @@ const canDelete = computed(() => {
                       class="checkbox-button"
                       @click="form.requires_signature = !form.requires_signature"
                   >
-                    <CheckSquare v-if="form.requires_signature" :size="18" class="checkbox-icon active" />
-                    <Square v-else :size="18" class="checkbox-icon" />
+                    <CheckSquare :size="18" class="checkbox-icon active" v-if="form.requires_signature"/>
+                    <Square :size="18" class="checkbox-icon" v-else/>
                     <span>Requiere acuse/firma de entera conformidad</span>
                   </button>
                 </div>
@@ -714,7 +757,7 @@ const canDelete = computed(() => {
                         {{ signer.full_name }}
                       </option>
                     </select>
-                    <Loader v-if="loadingSigners" :size="14" class="spin select-spinner" />
+                    <Loader :size="14" class="spin select-spinner" v-if="loadingSigners"/>
                   </div>
                 </div>
               </div>
@@ -732,7 +775,7 @@ const canDelete = computed(() => {
                 />
 
                 <div class="upload-dropzone" @click="triggerFileInput">
-                  <UploadCloud :size="24" class="upload-icon" />
+                  <UploadCloud :size="24" class="upload-icon"/>
                   <p class="upload-text">Haz clic aquí para seleccionar o arrastrar archivos</p>
                   <span class="upload-hint">Soporta PDF, PNG, JPG, DOCX (Máx. 10MB por archivo)</span>
                 </div>
@@ -740,11 +783,11 @@ const canDelete = computed(() => {
                 <!-- Lista de Archivos Seleccionados en Cola -->
                 <div v-if="selectedFiles.length > 0" class="files-list">
                   <div v-for="(file, idx) in selectedFiles" :key="idx" class="file-tag-item">
-                    <Paperclip :size="14" />
+                    <Paperclip :size="14"/>
                     <span class="file-name">{{ file.name }}</span>
                     <span class="file-size">({{ (file.size / 1024).toFixed(1) }} KB)</span>
                     <button type="button" class="btn-remove-file" @click.stop="removeFile(idx)">
-                      <X :size="14" />
+                      <X :size="14"/>
                     </button>
                   </div>
                 </div>
@@ -756,8 +799,8 @@ const canDelete = computed(() => {
           <div class="modal-footer">
             <button type="button" class="btn-filter" @click="closeModal">Cancelar</button>
             <button type="submit" class="btn-filter btn-filter--active" :disabled="submitting">
-              <Loader v-if="submitting" :size="14" class="spin" />
-              <Send v-else :size="14" />
+              <Loader :size="14" class="spin" v-if="submitting"/>
+              <Send :size="14" v-else/>
               <span>{{ isEditing ? 'Guardar Cambios' : 'Emitir Comunicado' }}</span>
             </button>
           </div>

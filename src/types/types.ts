@@ -182,6 +182,7 @@ export interface JobPosition {
 
 export interface Teacher {
     id: number;
+    school_id: number;
     user: UserAccount | null;
     name: string;
     lastname: string;
@@ -342,4 +343,124 @@ export interface CalendarEvent {
     end: string
     type: 'holiday' | 'administrative' | 'vacation' | 'graduation' | 'event'
     icon?: string | null
+}
+
+// Sports
+export interface Sport {
+    id: number;
+    name: string;
+    category: string;
+    icon_path: string | null;
+    rules: string | null;
+    status: string;
+    teams_count: number;
+    matches_count: number;
+    school_id: number;
+    school?: School;
+}
+
+export interface SportStage {
+    id: number;
+    name: string;
+}
+
+export interface SportStatDefinition {
+    id: number;
+    sport_id: number | string;
+    sport?: Sport;
+    name: string;
+    code: string;
+    description: string | null;
+    data_type: string;
+}
+
+export interface StatAssignments {
+    name: string;
+    code: string;
+    description: string;
+    data_type: string;
+}
+
+export interface SchoolTeam {
+    id: number;
+    name: string;
+    icon_path: string | null;
+    coach_id: number | null;
+    coach_name: string | null;
+    school_id: number;
+    sport_id: number;
+    school?: School;
+    sport?: Sport;
+}
+
+export interface EventParticipant {
+    id: number;
+    sport_event_id: number;
+    student_id: number;
+    school_team_id: number;
+    external_participant_name: string | null;
+    external_institution: string | null;
+    result_value: number | string | null;
+    is_winner: boolean;
+    result_position: string;
+
+    sportEvent?: SportEvent;
+    schoolTeam?: SchoolTeam;
+    student?: Student;
+}
+
+export interface SportEvent {
+    id: number;
+    school_id: number;
+    sport_id: number;
+    stage_id: number;
+    event_date: string;
+    is_live: boolean;
+    status: 'scheduled' | 'ongoing' | 'completed' | 'cancelled';
+    school?: School;
+    sport?: Sport;
+    stage?: SportStage;
+    participants?: EventParticipant[];
+}
+
+export interface MatchStatRecord {
+    id: number;
+    event_id: number;
+    team_id: number | null;
+    participant_id: number | null;
+    stat_definition_id: number;
+    value: string | number;
+    created_at: string | null;
+    team?: SchoolTeam;
+    participant?: EventParticipant;
+    stat_definition?: SportStatDefinition;
+}
+
+export interface MatchEvent {
+    id: number;
+    match_time: string | null;
+    description: string | null;
+    stat_name: string | null;
+    student_name: string | null;
+}
+
+export interface SportLeader {
+    id: number;
+    statistic_type: string;
+    statistic_value: string | number;
+    student?: Student;
+    sport_name: string | null;
+}
+
+export interface SportTeamRanking {
+    id: number;
+    team?: SchoolTeam;
+    games_played: number;
+    games_won: number;
+    games_drawn: number;
+    games_lost: number;
+    points: number;
+    goals_for: number;
+    goals_against: number;
+    goal_difference: number;
 }

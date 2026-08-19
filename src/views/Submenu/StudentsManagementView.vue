@@ -3,7 +3,7 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { useApi } from '@/composables/useApi'
 import {
   UserPlus, Search, ChevronRight, X, Check, AlertCircle, Loader, Pencil,
-  User, Users, Award, Plus, Trash2, Download, Save, SlidersHorizontal, Eye, Printer
+  User, Users, Award, Plus, Trash2, Download, Save, SlidersHorizontal, Eye, Printer, CheckCircle2
 } from 'lucide-vue-next'
 import {Group, Student, Diploma, AcademicPeriod, SchoolYear, GradingPeriod, School } from "@/types/types";
 import DiplomaPreviewModal from "@/components/DiplomaPreviewModal.vue";
@@ -50,6 +50,7 @@ const showEditModal    = ref<boolean>(false)
 const activeTab        = ref<'basic' | 'tutor' | 'diplomas'>('basic')
 const selectedStudent  = ref<Student | null>(null)
 const savingProfile    = ref<boolean>(false)
+const alertMessage = ref<{ type: 'success' | 'error'; text: string } | null>(null)
 
 // ── Estado para DiplomaPreviewModal ─────────────────────────
 const showDiplomaModal = ref<boolean>(false)
@@ -110,8 +111,26 @@ function removeSelectedPhoto(type: 'register' | 'edit'): void {
   if (type === 'edit' && photoInputEdit.value) photoInputEdit.value.value = ''
 }
 
-// ── Abrir Modales de Perfil y Edición ──────────────────────────────────────
-function openProfile(student: Student): void {
+// ── Abrir Modales de Creación, Perfil y Edición ──────────────────────────────────────
+function openRegisterModal() {
+  if (!canCreate.value) {
+    alert('No tienes permisos para registrar nuevos alumnos.')
+    return
+  }
+
+  showForm.value = true
+  alertMessage.value = null
+}
+
+function closeCreateModal(): void {
+  showForm.value = false
+  submitState.value = null
+  alertMessage.value = null
+  removeSelectedPhoto('register')
+  selectedLevelRegister.value = ''
+}
+
+function openProfileModal(student: Student): void {
   selectedStudent.value = JSON.parse(JSON.stringify(student)) as Student
 
   if (selectedStudent.value) {
@@ -139,12 +158,13 @@ const filteredGroupsCatalogForEdit = computed(() => {
   })
 })
 
-function openEdit(student: Student): void {
+function openEditModal(student: Student): void {
   if (!canEdit.value) {
     alert('No tienes permisos para editar expedientes de alumnos.')
     return
   }
 
+  alertMessage.value = null
   selectedStudent.value = JSON.parse(JSON.stringify(student)) as Student
 
   if (selectedStudent.value) {
@@ -177,110 +197,11 @@ function closeEditModal(): void {
   selectedStudent.value = null
   selectedLevelEdit.value = ''
   showEditModal.value = false
+  alertMessage.value = null
   removeSelectedPhoto('edit')
 }
 
-// ── Acciones de Componente Diplomas ────────────────────────────────────
-function openCreateDiplomaModal() {
-  selectedDiplomaToEdit.value = null
-  diplomaModalMode.value = 'create'
-  showDiplomaModal.value = true
-}
-
-function openEditDiplomaModal(diploma: Diploma) {
-  selectedDiplomaToEdit.value = diploma
-  diplomaModalMode.value = 'edit'
-  showDiplomaModal.value = true
-}
-
-function handleDiplomaSaved(savedDiploma: Diploma) {
-  if (!selectedStudent.value) return
-  if (!selectedStudent.value.diplomas) selectedStudent.value.diplomas = []
-
-  const index = selectedStudent.value.diplomas.findIndex(d => String(d.id) === String(savedDiploma.id))
-  if (index !== -1) {
-    selectedStudent.value.diplomas[index] = savedDiploma
-  } else {
-    selectedStudent.value.diplomas.push(savedDiploma)
-  }
-
-  // Refrescar lista de estudiantes principal
-  fetchStudents()
-}
-
-async function deleteDiploma(diplomaId: number | string, index: number) {
-  if (!canDelete.value) {
-    alert('No tienes permisos para eliminar registros.')
-    return
-  }
-
-  if (!confirm('¿Estás seguro de eliminar este diploma permanentemente?')) return
-
-  if (String(diplomaId).startsWith('temp_')) {
-    selectedStudent.value?.diplomas.splice(index, 1)
-    return
-  }
-
-  try {
-    const { data, error } = await useApi(`student-diplomas/${diplomaId}`).delete().json<{ status: boolean }>()
-    if (error.value || !data.value?.status) throw new Error('No se pudo eliminar el diploma')
-
-    selectedStudent.value?.diplomas.splice(index, 1)
-    await fetchStudents()
-  } catch (err: any) {
-    alert(`Error: ${err.message}`)
-  }
-}
-
-// ── Sincronizar Cambios de Datos Personales/Tutor ─────────────────────────
-async function updateStudentProfile() {
-  if (!selectedStudent.value) return
-  if (!selectedStudent.value.name || !selectedStudent.value.lastname) {
-    alert('El nombre y apellido son campos obligatorios.')
-    return
-  }
-
-  savingProfile.value = true
-  try {
-    const formData = new FormData()
-
-    formData.append('_method', 'PUT')
-    formData.append('name', selectedStudent.value.name)
-    formData.append('lastname', selectedStudent.value.lastname)
-    formData.append('birthday', selectedStudent.value.birthday)
-    formData.append('gender', selectedStudent.value.gender)
-    formData.append('group_id', String(selectedStudent.value.group_id || ''))
-
-    // Tutor
-    formData.append('tutor[name]', selectedStudent.value.tutor?.name || '')
-    formData.append('tutor[lastname]', selectedStudent.value.tutor?.lastname || '')
-    formData.append('tutor[email]', selectedStudent.value.tutor?.email || '')
-    formData.append('tutor[username]', selectedStudent.value.tutor.username || '')
-
-    // Carga una nueva foto de perfil
-    if (photoFile.value) {
-      formData.append('photo', photoFile.value)
-    }
-
-    const { data, error } = await useApi(`students/${selectedStudent.value.id}`)
-        .post(formData)
-        .json<{ status: boolean; message?: string }>()
-
-    if (error.value || !data.value?.status) {
-      throw new Error(data.value?.message || 'Error al actualizar el expediente')
-    }
-
-    await fetchStudents()
-    closeEditModal()
-    alert('Expediente académico sincronizado con éxito.')
-  } catch (err: any) {
-    alert(`Error de sincronización: ${err.message}`)
-  } finally {
-    savingProfile.value = false
-  }
-}
-
-// ── Guardar alumno ──────────────────────────────────────────────────
+// ── Guardar y edición de datos de alumno ──────────────────────────────────────────────────
 async function saveStudent(): Promise<void> {
   if (!validate()) return
 
@@ -332,14 +253,104 @@ async function saveStudent(): Promise<void> {
   }
 }
 
-function cancelForm(): void {
-  Object.assign(form, emptyForm())
-  Object.keys(errors).forEach(k => delete errors[k])
-  removeSelectedPhoto('register')
-  selectedLevelRegister.value = ''
-  submitState.value = null
-  showForm.value    = false
+async function updateStudentProfile() {
+  if (!selectedStudent.value) return
+  if (!selectedStudent.value.name || !selectedStudent.value.lastname) {
+    alert('El nombre y apellido son campos obligatorios.')
+    return
+  }
+
+  savingProfile.value = true
+  try {
+    const formData = new FormData()
+
+    formData.append('_method', 'PUT')
+    formData.append('name', selectedStudent.value.name)
+    formData.append('lastname', selectedStudent.value.lastname)
+    formData.append('birthday', selectedStudent.value.birthday)
+    formData.append('gender', selectedStudent.value.gender)
+    formData.append('group_id', String(selectedStudent.value.group_id || ''))
+
+    // Tutor
+    formData.append('tutor[name]', selectedStudent.value.tutor?.name || '')
+    formData.append('tutor[lastname]', selectedStudent.value.tutor?.lastname || '')
+    formData.append('tutor[email]', selectedStudent.value.tutor?.email || '')
+    formData.append('tutor[username]', selectedStudent.value.tutor.username || '')
+
+    // Carga una nueva foto de perfil
+    if (photoFile.value) {
+      formData.append('photo', photoFile.value)
+    }
+
+    const { data, error } = await useApi(`students/${selectedStudent.value.id}`)
+        .post(formData)
+        .json<{ status: boolean; message?: string }>()
+
+    if (error.value || !data.value?.status) {
+      throw new Error(data.value?.message || 'Error al actualizar el expediente')
+    }
+
+    await fetchStudents()
+    closeEditModal()
+    alert('Expediente académico sincronizado con éxito.')
+  } catch (err: any) {
+    alert(`Error de sincronización: ${err.message}`)
+  } finally {
+    savingProfile.value = false
+  }
 }
+
+// ── Acciones de Componente Diplomas ────────────────────────────────────
+function openCreateDiplomaModal() {
+  selectedDiplomaToEdit.value = null
+  diplomaModalMode.value = 'create'
+  showDiplomaModal.value = true
+}
+
+function openEditDiplomaModal(diploma: Diploma) {
+  selectedDiplomaToEdit.value = diploma
+  diplomaModalMode.value = 'edit'
+  showDiplomaModal.value = true
+}
+
+function handleDiplomaSaved(savedDiploma: Diploma) {
+  if (!selectedStudent.value) return
+  if (!selectedStudent.value.diplomas) selectedStudent.value.diplomas = []
+
+  const index = selectedStudent.value.diplomas.findIndex(d => String(d.id) === String(savedDiploma.id))
+  if (index !== -1) {
+    selectedStudent.value.diplomas[index] = savedDiploma
+  } else {
+    selectedStudent.value.diplomas.push(savedDiploma)
+  }
+
+  fetchStudents()
+}
+
+async function deleteDiploma(diplomaId: number | string, index: number) {
+  if (!canDelete.value) {
+    alert('No tienes permisos para eliminar registros.')
+    return
+  }
+
+  if (!confirm('¿Estás seguro de eliminar este diploma permanentemente?')) return
+
+  if (String(diplomaId).startsWith('temp_')) {
+    selectedStudent.value?.diplomas.splice(index, 1)
+    return
+  }
+
+  try {
+    const { data, error } = await useApi(`student-diplomas/${diplomaId}`).delete().json<{ status: boolean }>()
+    if (error.value || !data.value?.status) throw new Error('No se pudo eliminar el diploma')
+
+    selectedStudent.value?.diplomas.splice(index, 1)
+    await fetchStudents()
+  } catch (err: any) {
+    alert(`Error: ${err.message}`)
+  }
+}
+
 
 async function fetchCatalogs(): Promise<void> {
   try {
@@ -467,7 +478,7 @@ const genders = [
 const authStore = useAuthStore()
 
 const currentModulePermission = computed(() => {
-  const permissions = authStore.session?.user?.permissions || currentUser.value?.permissions
+  const permissions = authStore.session?.user?.permissions
   if (!Array.isArray(permissions)) return null
   return permissions.find(p => p.module_name === 'students')
 })
@@ -490,13 +501,6 @@ const canDelete = computed(() => {
   return currentModulePermission.value?.can_delete ?? false
 })
 
-function openRegisterForm() {
-  if (!canCreate.value) {
-    alert('No tienes permisos para registrar nuevos alumnos.')
-    return
-  }
-  showForm.value = true
-}
 </script>
 
 <template>
@@ -506,82 +510,81 @@ function openRegisterForm() {
         <p class="page-eyebrow">Alumnado</p>
         <h1 class="page-title">Registro de alumnos</h1>
       </div>
-      <button v-if="canCreate" class="btn btn-primary" @click="openRegisterForm" :disabled="showForm">
+      <button v-if="canCreate" class="btn-blue" @click="openRegisterModal" :disabled="showForm">
         <UserPlus :size="16" />
         Registrar alumno
       </button>
     </div>
 
-    <Transition name="form-slide">
-      <section v-if="showForm" class="form-panel glass-card" aria-label="Formulario de registro">
-
-        <div class="form-panel__header">
-          <div>
-            <h2 class="form-panel__title">Nuevo expediente académico</h2>
+    <!-- Modal de registro-->
+    <Transition name="fade">
+      <section v-if="showForm" class="modal-overlay" @click.self="closeCreateModal">
+        <div class="modal-card" style="max-width: 620px;">
+          <div class="modal-header">
+            <div>
+              <h2 class="modal-title">Nuevo expediente académico</h2>
+            </div>
+            <button class="icon-close" type="button" @click="closeCreateModal">
+              <X :size="18" />
+            </button>
           </div>
-          <button class="icon-close btn-ghost" type="button" @click="cancelForm" aria-label="Cerrar formulario">
-            <X :size="18" />
-          </button>
-        </div>
 
-        <Transition name="fade">
-          <div
-              v-if="submitState"
-              class="form-alert"
-              :class="submitState === 'success' ? 'form-alert--success' : 'form-alert--error'"
-              role="alert"
-          >
-            <component :is="submitState === 'success' ? Check : AlertCircle" :size="15" />
-            {{ submitMsg }}
-          </div>
-        </Transition>
-
-        <form @submit.prevent="saveStudent" novalidate>
-          <fieldset class="form-section">
-            <legend class="form-section__legend">Datos personales y fotografía</legend>
-
-            <div class="personal-section-container">
-              <div class="photo-upload-box">
-                <label class="field-label text-center">Fotografía</label>
-                <div class="photo-preview-wrapper" @click="triggerPhotoInput('register')">
-                  <img v-if="photoPreviewUrl" :src="photoPreviewUrl" class="avatar-preview-img" alt="Vista previa" />
-                  <div v-else class="avatar-placeholder">
-                    <User :size="24" class="placeholder-icon" />
-                    <span>Subir foto</span>
-                  </div>
-                </div>
-                <input
-                    type="file"
-                    ref="photoInputRegister"
-                    style="display: none"
-                    accept="image/*"
-                    @change="handlePhotoChange($event, 'register')"
-                />
-                <button
-                    v-if="photoPreviewUrl"
-                    type="button"
-                    class="btn-remove-photo"
-                    @click="removeSelectedPhoto('register')"
-                >
-                  Remover foto
-                </button>
+          <form @submit.prevent="saveStudent">
+            <div class="modal-body">
+              <div v-if="alertMessage" :class="['form-alert', `form-alert--${alertMessage.type}`]">
+                <CheckCircle2 v-if="alertMessage.type === 'success'" :size="16" />
+                <AlertCircle v-else :size="16" />
+                <span>{{ alertMessage.text }}</span>
               </div>
 
-              <div class="inputs-side-grid">
-                <div class="field">
-                  <label class="field-label" for="name">Nombre(s) <span class="req">*</span></label>
-                  <input id="name" v-model="form.name" type="text"
-                         class="field-input" :class="{ 'field-input--error': errors.name }"
-                         placeholder="Ej. María Elena" autocomplete="given-name" />
-                  <p v-if="errors.name" class="field-err">{{ errors.name }}</p>
+              <!--Separador - Datos personales-->
+              <div class="field" style="grid-column: span 4">
+                <span class="form-section__legend">Datos personales y fotografía</span>
+              </div>
+
+              <div class="form-grid">
+                <div class="photo-upload-box">
+                  <label class="field-label text-center">Fotografía</label>
+                  <div class="photo-preview-wrapper" @click="triggerPhotoInput('register')">
+                    <img v-if="photoPreviewUrl" :src="photoPreviewUrl" class="avatar-preview-img" alt="Vista previa" />
+                    <div v-else class="avatar-placeholder">
+                      <User :size="24" class="placeholder-icon" />
+                      <span>Subir foto</span>
+                    </div>
+                  </div>
+                  <input
+                      type="file"
+                      ref="photoInputRegister"
+                      style="display: none"
+                      accept="image/*"
+                      @change="handlePhotoChange($event, 'register')"
+                  />
+                  <button
+                      v-if="photoPreviewUrl"
+                      type="button"
+                      class="btn-remove-photo"
+                      @click="removeSelectedPhoto('register')"
+                  >
+                    Remover foto
+                  </button>
                 </div>
 
-                <div class="field">
-                  <label class="field-label" for="lastname">Apellidos <span class="req">*</span></label>
-                  <input id="lastname" v-model="form.lastname" type="text"
-                         class="field-input" :class="{ 'field-input--error': errors.lastname }"
-                         placeholder="Ej. García Soto" autocomplete="family-name" />
-                  <p v-if="errors.lastname" class="field-err">{{ errors.lastname }}</p>
+                <div class="inputs-side-grid-full">
+                  <div class="field">
+                    <label class="field-label" for="name">Nombre(s) <span class="req">*</span></label>
+                    <input id="name" v-model="form.name" type="text"
+                           class="field-input" :class="{ 'field-input--error': errors.name }"
+                           placeholder="Ej. María Elena" autocomplete="given-name" />
+                    <p v-if="errors.name" class="field-err">{{ errors.name }}</p>
+                  </div>
+
+                  <div class="field">
+                    <label class="field-label" for="lastname">Apellidos <span class="req">*</span></label>
+                    <input id="lastname" v-model="form.lastname" type="text"
+                           class="field-input" :class="{ 'field-input--error': errors.lastname }"
+                           placeholder="Ej. García Soto" autocomplete="family-name" />
+                    <p v-if="errors.lastname" class="field-err">{{ errors.lastname }}</p>
+                  </div>
                 </div>
 
                 <div class="field">
@@ -600,71 +603,76 @@ function openRegisterForm() {
                   </select>
                   <p v-if="errors.gender" class="field-err">{{ errors.gender }}</p>
                 </div>
+
+              </div>
+
+              <!-- seperador - asignación de grupo-->
+              <div class="field" style="margin-top: 1.5rem; grid-column: span 4">
+                <span class="form-section__legend">Asignación de Grupo</span>
+              </div>
+
+              <div class="form-grid">
+                <div v-if="schoolsCatalog.length > 0" class="field field--full" style="margin-bottom: 0.5rem">
+                  <label class="field-label" for="school_id">Plantel / Escuela <span class="req">*</span></label>
+                  <select
+                      id="school_id"
+                      v-model="form.school_id"
+                      class="field-input"
+                      :class="{ 'field-input--error': errors.school_id }"
+                      @change="selectedLevelRegister = ''; form.group_id = ''"
+                  >
+                    <option value="" disabled>Selecciona un plantel…</option>
+                    <option v-for="school in schoolsCatalog" :key="school.id" :value="school.id">
+                      {{ school.name }}
+                    </option>
+                  </select>
+                  <p v-if="errors.school_id" class="field-err">{{ errors.school_id }}</p>
+                </div>
+
+                <div class="field field--full" style="margin-bottom: 0.5rem">
+                  <label class="field-label" for="register_level">Nivel Educativo <span class="req">*</span></label>
+                  <select
+                      id="register_level"
+                      v-model="selectedLevelRegister"
+                      @change="form.group_id = ''"
+                      class="field-input"
+                      :class="{ 'field-input--error': errors.educational_level }"
+                  >
+                    <option value="">Selecciona un nivel…</option>
+                    <option v-for="level in educationalLevelsCatalog" :key="level" :value="level">
+                      {{ level }}
+                    </option>
+                  </select>
+                  <p v-if="errors.educational_level" class="field-err">{{ errors.educational_level}}</p>
+                </div>
+
+                <div class="field field--full" style="margin-bottom: 0.5rem">
+                  <label class="field-label" for="group_id">Grupo Escolar <span class="req">*</span></label>
+                  <select id="group_id" v-model="form.group_id" class="field-input" :class="{ 'field-input--error': errors.group_id }" :disabled="!selectedLevelRegister">
+                    <option value="" disabled>
+                      {{ selectedLevelRegister ? 'Selecciona un grupo…' : 'Primero selecciona un nivel educativo…' }}
+                    </option>
+                    <option v-for="group in filteredGroupsCatalogForRegister" :key="group.id" :value="group.id">
+                       {{ group.full_group }}
+                    </option>
+                  </select>
+                  <p v-if="errors.group_id" class="field-err">{{ errors.group_id }}</p>
+                </div>
               </div>
             </div>
-          </fieldset>
 
-          <fieldset class="form-section">
-            <legend class="form-section__legend">Asignación de Grupo e Historial Escolar</legend>
-            <div class="form-grid">
-              <div v-if="schoolsCatalog.length > 0" class="field field--full">
-                <label class="field-label" for="school_id">Plantel / Escuela <span class="req">*</span></label>
-                <select
-                    id="school_id"
-                    v-model="form.school_id"
-                    class="field-input"
-                    :class="{ 'field-input--error': errors.school_id }"
-                    @change="selectedLevelRegister = ''; form.group_id = ''"
-                >
-                  <option value="" disabled>Selecciona un plantel…</option>
-                  <option v-for="school in schoolsCatalog" :key="school.id" :value="school.id">
-                    {{ school.name }}
-                  </option>
-                </select>
-                <p v-if="errors.school_id" class="field-err">{{ errors.school_id }}</p>
-              </div>
-
-              <div class="field">
-                <label class="field-label" for="register_level">Nivel Educativo <span class="req">*</span></label>
-                <select
-                    id="register_level"
-                    v-model="selectedLevelRegister"
-                    @change="form.group_id = ''"
-                    class="field-input"
-                >
-                  <option value="">Selecciona un nivel…</option>
-                  <option v-for="level in educationalLevelsCatalog" :key="level" :value="level">
-                    {{ level }}
-                  </option>
-                </select>
-              </div>
-
-              <div class="field">
-                <label class="field-label" for="group_id">Grupo Escolar <span class="req">*</span></label>
-                <select id="group_id" v-model="form.group_id" class="field-input" :class="{ 'field-input--error': errors.group_id }" :disabled="!selectedLevelRegister">
-                  <option value="" disabled>
-                    {{ selectedLevelRegister ? 'Selecciona un grupo…' : 'Primero selecciona un nivel educativo…' }}
-                  </option>
-                  <option v-for="group in filteredGroupsCatalogForRegister" :key="group.id" :value="group.id">
-                     {{ group.full_group }}
-                  </option>
-                </select>
-                <p v-if="errors.group_id" class="field-err">{{ errors.group_id }}</p>
-              </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline" @click="closeCreateModal" :disabled="submitting">
+                Cancelar
+              </button>
+              <button type="submit" class="btn-filter btn-filter--active" :disabled="submitting">
+                <Loader v-if="submitting" :size="15" class="spin" />
+                <span v-else>Inscribir Alumno</span>
+              </button>
             </div>
-          </fieldset>
 
-          <div class="form-actions">
-            <button type="button" class="btn btn-outline" @click="cancelForm" :disabled="submitting">
-              Cancelar
-            </button>
-            <button type="submit" class="btn btn-primary" :disabled="submitting">
-              <Loader v-if="submitting" :size="15" class="spin" />
-              <span v-else>Inscribir Alumno</span>
-            </button>
-          </div>
-
-        </form>
+          </form>
+        </div>
       </section>
     </Transition>
 
@@ -803,10 +811,10 @@ function openRegisterForm() {
             </td>
             <td class="td-action">
               <div class="actions-wrapper">
-                <button v-if="canEdit" class="row-action btn-ghost" type="button" title="Editar" @click="openEdit(s)">
+                <button v-if="canEdit" class="row-action btn-ghost" type="button" title="Editar" @click="openEditModal(s)">
                   <Pencil :size="15" />
                 </button>
-                <button class="row-action btn-ghost" type="button" title="Ver Perfil" @click="openProfile(s)">
+                <button class="row-action btn-ghost" type="button" title="Ver Perfil" @click="openProfileModal(s)">
                   <ChevronRight :size="18" />
                 </button>
               </div>
@@ -817,6 +825,7 @@ function openRegisterForm() {
       </div>
     </div>
 
+    <!-- Profile modal-->
     <Transition name="fade">
       <div v-if="showProfileModal" class="modal-overlay" @click.self="closeProfileModal">
         <div class="modal-card glass-card">
@@ -938,20 +947,18 @@ function openRegisterForm() {
                 </ul>
               </div>
             </div>
-
           </div>
 
-          <!-- Pie del Modal -->
           <div class="modal-footer">
             <button type="button" class="btn btn-outline" @click="closeProfileModal">
               Cerrar Expediente
             </button>
           </div>
-
         </div>
       </div>
     </Transition>
 
+    <!-- Edit modal-->
     <Transition name="fade">
       <div v-if="showEditModal" class="modal-overlay" @click.self="closeEditModal">
         <div class="modal-card glass-card">
@@ -1133,14 +1140,166 @@ function openRegisterForm() {
         @close="showDiplomaModal = false"
         @saved="handleDiplomaSaved"
     />
-
   </div>
 </template>
 
 <style scoped>
-/* ==========================================
-   ESTRUCTURA ALINEADA DE PERFIL (FOTO + INPUTS)
-   ========================================== */
+.icon-close {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  border: none;
+  color: var(--text-muted);
+  background: transparent;
+  transition: background .18s, color .18s;
+}
+
+.icon-close:hover {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.btn-filter {
+  height: 42px;
+  position: relative;
+  background-color: #F4F7FA;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1.5px solid #D8E2ED;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0C1E3D;
+  cursor: pointer;
+}
+
+.btn-filter--active {
+  border-color: #4A6FA5;
+  background-color: #EEF2F8;
+  color: #0C1E3D;
+}
+
+.btn-blue {
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+  cursor: pointer;
+
+  background: linear-gradient(
+      135deg,
+      #2563EB 0%,
+      #1D4ED8 40%,
+      #1E40AF 70%,
+      #0F172A 100%
+  );
+  background-size: 200% 200%;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-position 0.3s ease;
+}
+
+.btn-blue:hover {
+  transform: translateY(-1px);
+  background-position: right center;
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.48);
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(8px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 680px;
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-header {
+  padding: 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #0c1e3d;
+}
+
+.modal-subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.modal-body {
+  padding: 1.5rem;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.modal-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  background: #f8fafc;
+}
+
+.modal-student-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.big-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--navy-300, #244d8a);
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-transform: uppercase;
+}
+
 .personal-section-container {
   display: flex;
   gap: 2.5rem;
@@ -1155,14 +1314,14 @@ function openRegisterForm() {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  width: 160px;
-  margin: 0 auto;
+  width: 200px;
+  margin: 0 2rem;
 }
 
 .photo-preview-wrapper {
   position: relative;
-  width: 110px;
-  height: 110px;
+  width: 125px;
+  height: 125px;
   border-radius: 50%;
   border: 2px dashed var(--border-default);
   cursor: pointer;
@@ -1210,7 +1369,6 @@ function openRegisterForm() {
   opacity: 0.8;
 }
 
-/* Lado de los campos (Ocupa el espacio restante) */
 .inputs-side-grid {
   flex: 1;
   display: grid;
@@ -1218,7 +1376,13 @@ function openRegisterForm() {
   gap: 1.25rem 1.5rem;
 }
 
-/* Rediseño de labels e inputs para coincidir con el diseño */
+.inputs-side-grid-full {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 1.25rem 1.5rem;
+}
+
 .field-label {
   font-size: 12px;
   font-weight: 500;
@@ -1239,14 +1403,23 @@ function openRegisterForm() {
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.field-input::placeholder {
-  color: #A8BDD8;
-}
-
 .field-input:focus {
   border-color: #4A6FA5;
   background-color: #FFFFFF;
   outline: none;
+}
+
+.field-input::placeholder {
+  color: #A8BDD8;
+}
+
+select.field-input {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234A6FA5' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 32px;
+  cursor: pointer;
 }
 
 .req {
@@ -1614,68 +1787,6 @@ select.field-input {
   clip: rect(0,0,0,0); border: 0;
 }
 
-/* ── ESTILOS EXCLUSIVOS DEL MODAL (PERFIL EXPEDIENTE) ── */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(8px);
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-}
-.modal-card {
-  width: 100%;
-  max-width: 680px;
-  background: #fff;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-default);
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.modal-header {
-  padding: 1.5rem;
-  border-bottom: 1px solid var(--border-default);
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-.modal-student-identity {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.big-avatar {
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: var(--navy-300, #244d8a);
-  color: #fff;
-  font-weight: 700;
-  font-size: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-transform: uppercase;
-}
-.modal-title {
-  margin: 0;
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--text-main);
-}
-.modal-subtitle {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: var(--text-muted);
-}
 .modal-tabs {
   display: flex;
   background: var(--neutral-100, #f8fafc);
@@ -1797,18 +1908,6 @@ select.field-input {
 
 .filter-popover-container {
   position: relative;
-}
-
-.btn-filter {
-  height: 42px;
-  position: relative;
-  background-color: #F4F7FA;;
-}
-
-.btn-filter--active {
-  border-color: #4A6FA5;
-  background-color: #EEF2F8;
-  color: #0C1E3D;
 }
 
 .filter-indicator-dot {

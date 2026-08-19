@@ -416,7 +416,6 @@ onMounted(() => {
     <Transition name="fade">
       <div v-if="isModalOpen" class="modal-overlay" @click.self="closeModal">
         <div class="modal-card">
-
           <div class="modal-header">
             <div class="modal-student-identity">
               <div class="big-avatar">
@@ -561,7 +560,7 @@ onMounted(() => {
                     </div>
 
                     <div class="signature-status-box">
-                      <div class="status-toggle-wrapper" @click="form.signature_enabled = !form.signature_enabled">
+                      <div class="status-toggle-wrapper-enable" @click="form.signature_enabled = !form.signature_enabled">
                         <div class="status-toggle-info">
                           <span class="toggle-title">Habilitar firma en documentos</span>
                           <span class="toggle-description" style="cursor:pointer; margin:0; user-select:none;">
@@ -655,73 +654,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.personal-section-container {
-  display: flex;
-  gap: 2rem;
-  flex-wrap: wrap;
-}
-
-.fields-column {
-  flex: 1;
-  min-width: 250px;
-}
-.photo-upload-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 160px;
-  margin: 0 auto;
-}
-
-.photo-preview-wrapper {
-  position: relative;
-  width: 110px;
-  height: 110px;
-  border-radius: 50%;
-  border: 2px dashed var(--border-default);
-  cursor: pointer;
-  overflow: hidden;
-  background: var(--neutral-100);
-  transition: border-color .18s, transform .15s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.photo-preview-wrapper:hover {
-  border-color: var(--navy-300);
-  transform: scale(1.02);
-}
-
-.avatar-preview-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.avatar-placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.placeholder-icon {
-  color: var(--border-strong);
-  margin-bottom: 4px;
-}
-
-.btn-remove-photo {
-  border: none;
-  background: transparent;
-  color: var(--error);
-  font-size: 11px;
-  cursor: pointer;
-}
-
 .student-table-avatar {
   width: 30px;
   height: 30px;
@@ -737,37 +669,8 @@ onMounted(() => {
   object-fit: cover;
 }
 
-.photo-edit-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(15, 23, 42, 0.4);
-  color: #fff;
-  opacity: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: opacity 0.2s;
-}
-
-.photo-preview-wrapper:hover .photo-edit-overlay {
+.photo-preview-wrapper:hover {
   opacity: 1;
-}
-
-.diploma-uploader-card {
-  border: 1px dashed var(--border-default);
-  padding: 1.25rem;
-  border-radius: var(--radius-md);
-  background: var(--neutral-50, #fcfcfc);
-}
-
-.diploma-file-row {
-  display: flex;
-  gap: 1rem;
-  margin-top: 10px;
-  flex-wrap: wrap;
 }
 
 .diploma-file-status {
@@ -806,48 +709,6 @@ onMounted(() => {
   letter-spacing: -0.4px;
 }
 
-.btn-add-admin {
-  background: #0f172a !important;
-  color: #fff;
-  padding: 0 16px;
-  border-radius: var(--radius-md);
-  height: 38px;
-  font-size: 13px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: none;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-.btn-add-admin:hover {
-  background: #1e293b !important;
-}
-
-.form-panel {
-  padding: 1.75rem;
-}
-.form-panel__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.25rem;
-}
-.form-panel__title {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--text-main);
-  margin: 0 0 4px;
-}
-.form-panel__sub {
-  font-size: 12.5px;
-  color: var(--text-muted);
-  margin: 0;
-  line-height: 1.5;
-  max-width: 520px;
-}
 .icon-close {
   width: 32px;
   height: 32px;
@@ -966,14 +827,6 @@ select.field-input {
   font-size: 11px;
   color: var(--error);
   margin: 0;
-}
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--border-default);
-  margin-top: 0.5rem;
 }
 .list-section {
   display: flex;
@@ -1143,15 +996,6 @@ select.field-input {
   background: var(--neutral-200, #f1f5f9);
   color: var(--text-main);
 }
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0,0,0,0); border: 0;
-}
 
 .modal-overlay {
   position: fixed;
@@ -1214,43 +1058,6 @@ select.field-input {
   font-size: 12px;
   color: var(--text-muted);
 }
-.modal-tabs {
-  display: flex;
-  background: var(--neutral-100, #f8fafc);
-  padding: 0 1rem;
-  border-bottom: 1px solid var(--border-default);
-  gap: 8px;
-}
-.tab-link {
-  border: none;
-  background: transparent;
-  padding: 12px 14px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-muted);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  position: relative;
-  transition: color 0.2s;
-}
-.tab-link:hover {
-  color: var(--text-main);
-}
-.tab-link--active {
-  color: var(--navy-300, #244d8a);
-  font-weight: 600;
-}
-.tab-link--active::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background: var(--navy-300, #244d8a);
-}
 .modal-body {
   padding: 1.5rem;
   max-height: 380px;
@@ -1279,6 +1086,7 @@ select.field-input {
   user-select: none;
   transition: background 0.2s, border-color 0.2s;
 }
+
 .status-toggle-wrapper:hover {
   background: var(--neutral-100, #f1f5f9);
   border-color: var(--border-strong, #cbd5e1);
@@ -1297,13 +1105,7 @@ select.field-input {
   font-size: 11.5px;
   color: var(--text-muted, #64748b);
 }
-.simple-switch-container {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  cursor: pointer;
-  padding: 4px 0;
-}
+
 .custom-switch {
   position: relative;
   width: 48px;
@@ -1467,7 +1269,7 @@ select.field-input {
   color: #fff;
 }
 
-.status-toggle-wrapper {
+.status-toggle-wrapper-enable {
   display: flex;
   align-items: center;
   justify-content: space-between;
